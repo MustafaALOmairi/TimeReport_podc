@@ -14,7 +14,8 @@ button{font-family:inherit;cursor:pointer}
 .hero img{height:80px;width:auto}
 .hero h1{margin:0;font-family:'Arial Black',Arial,sans-serif;font-size:40px;letter-spacing:1px}
 @media (max-width:640px){.hero{padding:16px;min-height:0}.hero h1{font-size:26px}.hero img{height:52px}}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:30px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin-top:30px}
+@media (max-width:1400px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:900px){.cards{grid-template-columns:1fr;gap:16px}}
 .card{border:1.5px solid;border-radius:12px;padding:30px;background:#fff;text-align:left;box-shadow:0 4px 10px rgba(0,0,0,.06);display:flex;flex-direction:column;min-height:208px;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.1)}
@@ -29,6 +30,7 @@ button{font-family:inherit;cursor:pointer}
 .c-green{border-color:#86efac}.c-green .ic{background:#dcfce7;color:var(--green)}.c-green .cta b{color:var(--green)}
 .c-purple{border-color:#d8b4fe}.c-purple .ic{background:#f3e8ff;color:var(--purple)}.c-purple .cta b{color:var(--purple)}
 .c-blue{border-color:#93c5fd}.c-blue .ic{background:#dbeafe;color:var(--blue)}.c-blue .cta b{color:var(--blue)}
+.c-red{border-color:#fca5a5}.c-red .ic{background:#fee2e2;color:#dc2626}.c-red .cta b{color:#dc2626}
 
 /* ---------- Common buttons ---------- */
 .back{background:none;border:0;color:#374151;font-size:12px;padding:4px 0;display:inline-flex;gap:6px;align-items:center}

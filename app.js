@@ -30,6 +30,7 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h.01M9 16h.01M12 12h4M12 16h4"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-1.6-5.4A2 2 0 0 0 15.5 10h-7a2 2 0 0 0-1.9 1.6L5 17z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/><path d="M12 3v3M8.5 4.5l1 2M15.5 4.5l-1 2"/></svg>',
   back: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
   save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg>',
   img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>',
@@ -136,6 +137,9 @@ function home() {
       <button class="card c-blue" ${can('search') ? `onclick="go('search')"` : 'disabled'}>
         <div class="top"><div class="ic">${ICON.search}</div><div><h3>Search Reports</h3><p>Find historical data</p></div></div>
         <div class="cta"><b>Search</b><span>${can('search') ? 'Advanced Filters' : 'Not allowed'}</span></div></button>
+      <button class="card c-red" onclick="location.href='roro-damage-report.html'">
+        <div class="top"><div class="ic">${ICON.car}</div><div><h3>RORO Damage</h3><p>Vehicle damage report</p></div></div>
+        <div class="cta"><b>Create</b><span>New Entry</span></div></button>
     </div></div>`;
 }
 
