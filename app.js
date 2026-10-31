@@ -117,7 +117,7 @@ function route() {
   if (page === 'time' && a) return b !== 'view' && !can('edit') ? (location.hash = `#/time/${a}/view`) : formTime(+a, b === 'view');
   if (page === 'discharge-new') return can('new_discharge') ? formDischarge(null, false) : deny();
   if (page === 'discharge' && a) return b !== 'view' && !can('edit') ? (location.hash = `#/discharge/${a}/view`) : formDischarge(+a, b === 'view');
-  if (page === 'search') return can('search') ? searchView(a === 'discharge' ? 'discharge' : 'time') : deny();
+  if (page === 'search') return can('search') ? searchView(a === 'discharge' || a === 'damage' ? a : 'time') : deny();
   return home();
 }
 window.addEventListener('hashchange', route);
@@ -538,29 +538,30 @@ async function searchView(tab) {
     <div class="tabs">
       <button class="tab ${tab === 'time' ? 'on' : ''}" onclick="go('search')">Time Reports <i>${meta.time}</i></button>
       <button class="tab ${tab === 'discharge' ? 'on' : ''}" onclick="go('search/discharge')">Discharge List <i>${meta.discharge}</i></button>
+      <button class="tab ${tab === 'damage' ? 'on' : ''}" onclick="go('search/damage')">RORO Damage <i>${meta.damage || 0}</i></button>
     </div>
     <div class="panel">
       <label>${ICON.search.replace('<svg', '<svg width="12" height="12"')} Search All Fields</label>
-      <input class="search" id="q" placeholder="Search vessel name, voyage, berth, yard..." value="${esc(S.q)}">
+      <input class="search" id="q" placeholder="${tab === 'damage' ? 'Search vessel, voyage, chassis no, model, berth, yard...' : 'Search vessel name, voyage, berth, yard...'}" value="${esc(S.q)}">
       <button class="btn" id="tg">${S.showFilters ? 'Hide Filters' : 'Show Filters'}</button>
       <div class="filters" id="flt" style="display:${S.showFilters ? 'block' : 'none'}">
         <h4>Time &amp; Date Filters</h4>
         <div class="fgrid">
           <div><label>Date From</label><input type="date" id="from" value="${S.from}"></div>
           <div><label>Date To</label><input type="date" id="to" value="${S.to}"></div>
-          <div><label>Shift Type</label><select id="shift">${opt(['Day', 'Night'], S.shift, 'All Shifts')}</select></div>
+          ${tab !== 'damage' ? `<div><label>Shift Type</label><select id="shift">${opt(['Day', 'Night'], S.shift, 'All Shifts')}</select></div>` : ''}
           <div><label>Yard No</label><select id="yard">${opt([...new Set([...YARDS, ...meta.yards])], S.yard, 'All Locations')}</select></div>
           <div><label>Berth</label><select id="berth">${opt([...new Set([...BERTHS, ...meta.berths])], S.berth, 'All Berths')}</select></div>
           ${tab === 'time' ? `<div><label>Report Type</label><select id="rtype">${opt(REPORT_TYPES, S.rtype, 'All Types')}</select></div>` : ''}
         </div>
       </div>
     </div>
-    <div class="results"><div class="rhead">${tab === 'time' ? 'Time Reports' : 'Discharge Lists'} <small id="cnt"></small>
-      <button class="btn blue ${can('export') ? '' : 'perm-hide'}" id="dlPdf" disabled style="margin-left:auto">${ICON.pdf}<span>Download PDF (0)</span></button></div>
-      <div class="scroll"><table class="r"><thead><tr><th class="${can('export') ? '' : 'perm-hide'}" style="width:38px"><input type="checkbox" id="selAll" class="chk" title="Select all"></th><th>Date</th><th>Vessel</th><th>Voyage</th>${tab === 'time' ? '<th>Type</th>' : ''}<th>Shift</th><th>Berth</th><th>Yard</th><th class="xh">Actions</th></tr></thead>
+    <div class="results"><div class="rhead">${tab === 'time' ? 'Time Reports' : tab === 'damage' ? 'RORO Damage Reports' : 'Discharge Lists'} <small id="cnt"></small>
+      <button class="btn blue ${can('export') && tab !== 'damage' ? '' : 'perm-hide'}" id="dlPdf" disabled style="margin-left:auto">${ICON.pdf}<span>Download PDF (0)</span></button></div>
+      <div class="scroll"><table class="r"><thead><tr><th class="${can('export') && tab !== 'damage' ? '' : 'perm-hide'}" style="width:38px"><input type="checkbox" id="selAll" class="chk" title="Select all"></th><th>Date</th><th>Vessel</th><th>Voyage</th>${tab === 'time' ? '<th>Type</th>' : ''}${tab === 'damage' ? '<th>Chassis No</th><th>Model</th><th>Damages</th>' : '<th>Shift</th>'}<th>Berth</th><th>Yard</th><th class="xh">Actions</th></tr></thead>
       <tbody id="rows"></tbody></table></div></div></div>`;
 
-  const ids = ['q', 'from', 'to', 'shift', 'yard', 'berth', ...(tab === 'time' ? ['rtype'] : [])];
+  const ids = ['q', 'from', 'to', ...(tab !== 'damage' ? ['shift'] : []), 'yard', 'berth', ...(tab === 'time' ? ['rtype'] : [])];
   let timer;
   const refresh = () => { ids.forEach(i => S[i] = document.getElementById(i).value); clearTimeout(timer); timer = setTimeout(load, 200); };
   ids.forEach(i => document.getElementById(i).addEventListener(i === 'q' ? 'input' : 'change', refresh));
@@ -574,6 +575,24 @@ async function searchView(tab) {
     try {
       const rows = (await api('list', { type: tab, params })).rows;
       document.getElementById('cnt').textContent = `(${rows.length} results)`;
+      if (tab === 'damage') {
+        const dmgLink = (id, v) => `roro-damage-report.html?id=${id}${v ? '&view=1' : ''}`;
+        tb.innerHTML = rows.length ? rows.map(r => `<tr>
+          <td class="perm-hide"></td>
+          <td>${fmtDate(r.the_date)}</td><td><b>${esc(r.mv)}</b></td><td>${esc(r.voy)}</td>
+          <td>${esc(r.chassis_no) || '-'}</td><td>${esc(r.make_model) || '-'}</td><td>${(r.damages || []).length}</td>
+          <td class="berth">${esc(r.berth) || '-'}</td><td>${esc(r.yard_no) || '-'}</td>
+          <td><div class="acts">
+            <button class="btn sm view" onclick="location.href='${dmgLink(r.id, true)}'">${ICON.eye} View</button>
+            ${can('edit') ? `<button class="btn sm" onclick="location.href='${dmgLink(r.id)}'">${ICON.edit} Edit</button>` : ''}
+            ${can('delete') ? `<button class="btn sm red" data-del="${r.id}">${ICON.trash}</button>` : ''}
+          </div></td></tr>`).join('') : '<tr><td colspan="10" class="empty">No results</td></tr>';
+        tb.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+          if (!confirm('Delete this damage report permanently?')) return;
+          try { await api('delete', { type: 'damage', body: { id: +b.dataset.del } }); toast('Deleted'); searchView('damage'); } catch (e) { toast(e.message, true); }
+        });
+        return;
+      }
       tb.innerHTML = rows.length ? rows.map(r => `<tr>
         <td class="${can('export') ? '' : 'perm-hide'}"><input type="checkbox" class="chk" data-sel="${r.id}" ${S.sel.has(String(r.id)) ? 'checked' : ''}></td>
         <td>${fmtDate(r.the_date)}</td><td><b>${esc(r.mv)}</b></td><td>${esc(r.voy)}</td>${tab === 'time' ? `<td>${esc(rtClean(r.report_type)) || '-'}</td>` : ''}

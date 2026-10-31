@@ -28,12 +28,24 @@ async function sbFetch(path, { method = 'GET', body, prefer } = {}) {
   return res;
 }
 
-const sbTable = t => t === 'time' ? 'time_reports' : 'discharge_lists';
-const sbDate = t => t === 'time' ? 'report_date' : 'list_date';
+const sbTable = t => t === 'time' ? 'time_reports' : t === 'damage' ? 'roro_damage_reports' : 'discharge_lists';
+const sbDate = t => t === 'discharge' ? 'list_date' : 'report_date';
 const nonEmpty = o => Object.values(o).some(v => String(v ?? '').trim() !== '');
 
 async function sbApi(action, { type = 'time', params = {}, body = null } = {}) {
   const tbl = sbTable(type), dcol = sbDate(type);
+
+  if (action === 'list' && type === 'damage') {   // RORO damage reports (different column names)
+    const qs = new URLSearchParams({ select: 'id,vessel,voyage,report_date,chassis_no,make_model,color,berth_no,yard_no,damages,created_by', order: 'report_date.desc.nullslast,id.desc', limit: '1000' });
+    const q = String(params.q || '').replace(/[,()*\\%]/g, ' ').trim();
+    if (q) qs.append('or', `(vessel.ilike.*${q}*,voyage.ilike.*${q}*,chassis_no.ilike.*${q}*,make_model.ilike.*${q}*,berth_no.ilike.*${q}*,yard_no.ilike.*${q}*)`);
+    if (params.from) qs.append('report_date', 'gte.' + params.from);
+    if (params.to) qs.append('report_date', 'lte.' + params.to);
+    if (params.yard) qs.append('yard_no', 'eq.' + params.yard);
+    if (params.berth) qs.append('berth_no', 'eq.' + params.berth);
+    const rows = await (await sbFetch(`roro_damage_reports?${qs}`)).json();
+    return { ok: true, rows: rows.map(r => ({ ...r, mv: r.vessel, voy: r.voyage, berth: r.berth_no, the_date: r.report_date })) };
+  }
 
   if (action === 'list') {
     const qs = new URLSearchParams({ select: '*', order: `${dcol}.desc,id.desc`, limit: '1000' });
@@ -59,6 +71,10 @@ async function sbApi(action, { type = 'time', params = {}, body = null } = {}) {
       out[key] = total && total !== '*' ? +total : rows.length;
       rows.forEach(r => { if (r.berth) bs.add(r.berth); if (r.yard_no) ys.add(r.yard_no); });
     }
+    try {   // RORO damage reports count (table may not exist yet)
+      const res = await sbFetch('roro_damage_reports?select=id&limit=1', { prefer: 'count=exact' });
+      out.damage = +((res.headers.get('content-range') || '').split('/')[1]) || 0;
+    } catch { out.damage = 0; }
     out.berths = [...bs].sort(); out.yards = [...ys].sort();
     return out;
   }
